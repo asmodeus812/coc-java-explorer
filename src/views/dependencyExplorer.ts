@@ -28,6 +28,14 @@ import { DependencyDataProvider } from "./dependencyDataProvider";
 import { ExplorerNode } from "./explorerNode";
 import { explorerNodeCache } from "./nodeCache/explorerNodeCache";
 
+// coc disposes a tree view for good when the tab it was shown from closes (private `_targetTabId`, coc.nvim
+// src/tree/TreeView.ts); the view outlives that tab, so the field stays unset
+function keepAcrossTabs(view: object): void {
+    if ("_targetTabId" in view) {
+        Object.defineProperty(view, "_targetTabId", { get: () => undefined, set: () => undefined, configurable: true });
+    }
+}
+
 export class DependencyExplorer implements Disposable {
     public static getInstance(context: ExtensionContext): DependencyExplorer {
         if (!this._instance) {
@@ -56,6 +64,7 @@ export class DependencyExplorer implements Disposable {
             bufhidden: "hide",
             treeDataProvider: this._dataProvider
         });
+        keepAcrossTabs(this._dependencyViewer);
         this._revealLock = new AwaitLock();
 
         context.subscriptions.push(
